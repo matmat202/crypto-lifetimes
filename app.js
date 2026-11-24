@@ -28,7 +28,7 @@
     const W = Math.max(320, svg.clientWidth || 900), narrow = W < 560;
     const LBL = narrow ? 92 : 168, R = 12, ROW = 24, TOP = 22;
     // The axis runs past today to the latest retirement already scheduled (2035 for RSA, ECC, DH).
-    const ahead = Math.max(NOW, ...data.algorithms.map((a) => LL.yr(a, "scheduled") ?? NOW));
+    const ahead = Math.max(NOW, ...data.algorithms.map((a) => Math.max(LL.yr(a, "scheduled") ?? NOW, LL.yr(a, "phaseout") ?? NOW)));
     const y0 = 1975, y1 = ahead + 1, x = (y) => LBL + (y - y0) / (y1 - y0) * (W - LBL - R);
     const A = sorted(), H = TOP + A.length * ROW + 6;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -65,6 +65,14 @@
         el("line", { class: "after", x1: x(end), x2: x(last), y1: cy, y2: cy }, g);
         for (const e of late) el("circle", { class: "late " + (e.kind === "broken" ? "s-broken" : "s-weakened"), cx: x(e.year), cy, r: 3.5 }, g);
       }
+      // A retired row whose remaining uses already have an end date (SHA-1 by 2030): a faint
+      // dashed stretch from where its line stops to an open cap.
+      const po = LL.phaseout(a, NOW);
+      if (po) {
+        g.setAttribute("data-phaseout", po.to);
+        el("line", { class: "phase", x1: x(po.from), x2: x(po.to), y1: cy, y2: cy }, g);
+        el("line", { class: "duecap", x1: x(po.to), x2: x(po.to), y1: cy - 7, y2: cy + 7 }, g);
+      }
       g.addEventListener("click", () => pick(a.name, true));
       g.addEventListener("keydown", (k) => { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); pick(a.name, true); } });
     });
@@ -80,12 +88,12 @@
     node.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
 
-  const KIND = { born: "born", weak: "weakened", broken: "broken", retired: "retired", scheduled: "to retire" };
+  const KIND = { born: "born", weak: "weakened", broken: "broken", retired: "retired", scheduled: "to retire", phaseout: "phased out" };
   function pick(name, show) {
     picked = name;
     const a = data.algorithms.find((x) => x.name === name);
     const evs = [...a.events].sort((p, q) => p.year - q.year);
-    $("detail").innerHTML = `<h3>${esc(a.name)}</h3><p class="fam">${esc(a.family)} · ${esc(LL.status(a))}${LL.yr(a, "retired") == null && !a.never_standard ? " · still in use" : ""}${LL.yr(a, "scheduled") != null && LL.yr(a, "retired") == null ? ", disallowed after " + LL.yr(a, "scheduled") : ""}</p><ol>` +
+    $("detail").innerHTML = `<h3>${esc(a.name)}</h3><p class="fam">${esc(a.family)} · ${esc(LL.status(a))}${LL.yr(a, "retired") == null && !a.never_standard ? " · still in use" : ""}${LL.yr(a, "scheduled") != null && LL.yr(a, "retired") == null ? ", disallowed after " + LL.yr(a, "scheduled") : ""}${LL.yr(a, "phaseout") != null && LL.yr(a, "retired") != null ? ", every remaining use to end by " + LL.yr(a, "phaseout") : ""}</p><ol>` +
       evs.map((e) => `<li data-kind="${e.kind}"><b>${e.year}</b><span class="k">${KIND[e.kind]}</span>${esc(e.what)}<q><a href="${esc(e.url)}" rel="noopener">${esc(e.quote)}</a></q></li>`).join("") +
       `</ol>${a.note ? `<p class="note">${esc(a.note)}</p>` : ""}` +
       `<p class="back"><button type="button" id="to-chart">↑ back to the chart</button> <a href="#${slug(name)}" id="share">link to ${esc(a.short)}</a></p>`;

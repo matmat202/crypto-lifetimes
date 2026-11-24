@@ -29,6 +29,17 @@
     return out;
   }
 
+  /* A retired row whose remaining uses already have an end date (SHA-1: phased out by 2030).
+   * Drawn from where the row's own line stops (its retirement, or its last attack after
+   * that) out to the phase-out year; null when there is none or it does not lie ahead of that. */
+  function phaseout(a, now) {
+    const to = yr(a, "phaseout");
+    if (to == null || yr(a, "retired") == null) return null;
+    const end = segments(a, now).slice(-1)[0].to;
+    const from = Math.max(end, ...a.events.filter((e) => e.year > end && (e.kind === "weak" || e.kind === "broken")).map((e) => e.year));
+    return to > from ? { from, to } : null;
+  }
+
   function status(a) {
     if (yr(a, "retired") != null) return "retired";
     if (yr(a, "broken") != null) return "broken";
@@ -84,6 +95,6 @@
       scheduledLine(s.scheduled) + s.retiredBeforeBroken + " of " + s.retired + " retirements came before any practical break.";
   }
 
-  const api = { median, segments, status, stats, headline, lede, yr };
+  const api = { median, segments, phaseout, status, stats, headline, lede, yr };
   if (typeof module !== "undefined") module.exports = api; else root.LL = api;
 })(this);
