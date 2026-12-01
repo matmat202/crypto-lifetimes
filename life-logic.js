@@ -60,13 +60,18 @@
     const scheduled = A.filter((a) => yr(a, "scheduled") != null && yr(a, "retired") == null)
       .map((a) => ({ name: a.name, year: yr(a, "scheduled"), born: yr(a, "born") }))
       .sort((x, y) => x.year - y.year || x.born - y.born);
+    // A row already retired for some uses whose remaining uses have an end year still ahead
+    // (SHA-1: disallowed for signatures 2013, every other use ending by 2030), soonest first.
+    const phaseouts = A.filter((a) => yr(a, "phaseout") != null && yr(a, "retired") != null && yr(a, "phaseout") > now)
+      .map((a) => ({ name: a.name, year: yr(a, "phaseout"), retired: yr(a, "retired") }))
+      .sort((x, y) => x.year - y.year || x.retired - y.retired);
     const neverRetired = broke.filter((a) => yr(a, "retired") == null && !a.never_standard).map((a) => a.name);
     return {
       total: A.length, retired: retired.length, retiredBeforeBroken: beforeBroken.length,
       lag: median(lagged.map((a) => yr(a, "retired") - yr(a, "broken"))), lagN: lagged.length,
       brokeAt, brokeN: broke.length, living,
       pastIt: living.filter((l) => brokeAt != null && l.age > brokeAt).map((l) => l.name),
-      neverRetired, scheduled,
+      neverRetired, scheduled, phaseouts,
     };
   }
 
@@ -88,11 +93,21 @@
       and(sched.filter((x) => x.year === y).map((x) => x.name)) + ", disallowed after " + y).join("; ") + ". ";
   }
 
+  // "Retired but not yet gone: SHA-1, every remaining use ending by 2030."
+  // The chart draws that dashed stretch; before this the lede never mentioned it.
+  function phaseoutLine(ph) {
+    if (!ph || !ph.length) return "";
+    const years = [...new Set(ph.map((x) => x.year))];
+    return "Retired but not yet gone: " + years.map((y) =>
+      and(ph.filter((x) => x.year === y).map((x) => x.name)) + ", every remaining use ending by " + y).join("; ") + ". ";
+  }
+
   function lede(s) {
     const past = s.living.filter((l) => s.pastIt.includes(l.name));
     const list = past.map((l, i) => l.name + " (" + (i ? l.age : yrs(l.age)) + ")").join(", ");
     return (past.length ? "Still unbroken and already past that age: " + list + ". " : "") +
-      scheduledLine(s.scheduled) + s.retiredBeforeBroken + " of " + s.retired + " retirements came before any practical break.";
+      scheduledLine(s.scheduled) + phaseoutLine(s.phaseouts) +
+      s.retiredBeforeBroken + " of " + s.retired + " retirements came before any practical break.";
   }
 
   const api = { median, segments, phaseout, status, stats, headline, lede, yr };
