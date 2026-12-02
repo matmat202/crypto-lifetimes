@@ -4,6 +4,8 @@
   const NS = "http://www.w3.org/2000/svg";
   const NOW = new Date().getFullYear();
   const FAM = ["hash", "cipher", "random", "public-key", "protocol"];
+  // Ordered by kind, the rows had no heading: nothing said where the hashes end and the ciphers begin.
+  const FAM_LABEL = { hash: "Hashes", cipher: "Ciphers", random: "Random number generators", "public-key": "Public key", protocol: "Protocols" };
   let data, order = "born", picked = null;
 
   const el = (tag, attrs, parent) => {
@@ -30,7 +32,11 @@
     // The axis runs past today to the latest retirement already scheduled (2035 for RSA, ECC, DH).
     const ahead = Math.max(NOW, ...data.algorithms.map((a) => Math.max(LL.yr(a, "scheduled") ?? NOW, LL.yr(a, "phaseout") ?? NOW)));
     const y0 = 1975, y1 = ahead + 1, x = (y) => LBL + (y - y0) / (y1 - y0) * (W - LBL - R);
-    const A = sorted(), H = TOP + A.length * ROW + 6;
+    const A = sorted();
+    // One slot per row, plus a heading slot before each family when ordered by kind.
+    const slots = [];
+    A.forEach((a, i) => { if (order === "family" && (!i || A[i - 1].family !== a.family)) slots.push({ head: a.family }); slots.push({ a }); });
+    const H = TOP + slots.length * ROW + 6;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.setAttribute("height", H);
     const ax = el("g", { class: "axis" }, svg);
@@ -39,9 +45,14 @@
       el("text", { x: x(y), y: 12, "text-anchor": "middle" }, ax).textContent = y;
     }
     el("line", { class: "now", x1: x(NOW), x2: x(NOW), y1: TOP - 4, y2: H }, svg);
-    A.forEach((a, i) => {
+    slots.forEach(({ a, head }, i) => {
       const cy = TOP + i * ROW + ROW / 2;
-      const g = el("g", { class: "row" + (picked === a.name ? " on" : ""), tabindex: 0, role: "button", "data-name": a.name, "aria-label": a.name + ", " + LL.status(a) }, svg);
+      if (head) {
+        const n = A.filter((b) => b.family === head).length;
+        el("text", { class: "grp", "data-family": head, x: 4, y: cy + 6 }, svg).textContent = `${FAM_LABEL[head]} · ${n}`;
+        return;
+      }
+      const g = el("g", { class: "row" + (picked === a.name ? " on" : ""), tabindex: 0, role: "button", "data-name": a.name, "data-family": a.family, "aria-label": a.name + ", " + LL.status(a) }, svg);
       el("rect", { class: "hl", x: 0, y: cy - ROW / 2, width: W, height: ROW, fill: "transparent", rx: 3 }, g);
       el("text", { class: "lbl", x: LBL - 8, y: cy + 4, "text-anchor": "end" }, g).textContent = narrow ? a.short : a.name;
       const segs = LL.segments(a, NOW);
