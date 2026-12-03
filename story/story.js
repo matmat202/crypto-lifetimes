@@ -16,7 +16,7 @@ export function fact(D, f) {
     case 'max_name': case 'open_name': return S[f];
     case 'open_since': return String(D.warned.find((r) => r[0] === S.open_name)[1]);
     case 'still_open': return S.still_open.map((r) => `${r[0]}, warned in ${r[1]},`).join(' and ');
-    case 'retired_unbroken': return S.retired_unbroken.map((r) => `${r[0]}, in ${r[3]},`).join(' and ');
+    case 'retired_unbroken': { const p = S.retired_unbroken.map((r) => `${r[0]} in ${r[3]}`); return p.slice(0, -1).join(', ') + (p.length > 1 ? ' and ' : '') + p.at(-1) + ','; }
     default: throw new Error(`unknown fact ${f}`);
   }
 }
