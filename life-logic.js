@@ -110,6 +110,40 @@
       s.retiredBeforeBroken + " of " + s.retired + " retirements came before any practical break.";
   }
 
-  const api = { median, segments, phaseout, status, stats, headline, lede, yr };
+  /* What a reader types is often not the row's name: SHA-256 is a SHA-2, Rijndael is AES. */
+  const ALIASES = {
+    "SHA-2": ["SHA-224", "SHA-256", "SHA-384", "SHA-512"], "SHA-3": ["Keccak", "SHA3-256", "SHAKE"],
+    "AES": ["Rijndael", "AES-128", "AES-256", "AES-GCM"], "Triple DES": ["3DES", "TDEA", "DES-EDE"],
+    "RC4": ["ARC4", "ARCFOUR"], "Elliptic-curve (ECDH, ECDSA)": ["ECC", "P-256", "secp256r1"],
+    "X25519 / Ed25519": ["Curve25519", "EdDSA"], "Diffie-Hellman": ["DH", "DHE"], "DSA": ["DSS"],
+    "ML-KEM (Kyber)": ["FIPS 203", "CRYSTALS-Kyber"], "ML-DSA (Dilithium)": ["FIPS 204", "CRYSTALS-Dilithium"],
+    "SLH-DSA (SPHINCS+)": ["FIPS 205", "SPHINCS"], "Dual_EC_DRBG": ["Dual EC"], "WPA3": ["SAE", "Dragonfly"],
+    "WPA2": ["CCMP", "802.11i"], "ChaCha20-Poly1305": ["Poly1305"], "A5/1 (GSM)": ["GSM"],
+    "PPTP (MS-CHAPv2)": ["MS-CHAP"], "SSL 2.0": ["SSLv2"], "SSL 3.0": ["SSLv3"], "DVD CSS": ["CSS", "Content Scramble System"],
+  };
+  const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  /* The rows a search finds, best first, as { name, via }: a name, short name or alias that
+   * equals the query, then one that starts with it, then one that contains it. Case, spaces
+   * and punctuation do not count ("sha256" finds SHA-2). Only when no name matches does it
+   * look in the attacks (POODLE, SHAttered, Sweet32), and then `via` says which one: an
+   * attack's text names other rows ("a redesign, SSL 3.0"), which must not outrank the row itself. */
+  function find(algs, q) {
+    const k = norm(q);
+    if (!k) return [];
+    const rank = (a) => Math.min(...[a.name, a.short, ...(ALIASES[a.name] || [])].map(norm)
+      .map((n) => n === k ? 0 : n.startsWith(k) ? 1 : n.includes(k) ? 2 : 9));
+    const named = algs.map((a, i) => ({ a, i, r: rank(a) })).filter((x) => x.r < 9)
+      .sort((x, y) => x.r - y.r || x.i - y.i).map((x) => ({ name: x.a.name, via: null }));
+    if (named.length) return named;
+    // In an attack's text the query must start at a word ("des" is not in "includes").
+    const hit = (what) => what.split(/\s+/).some((_, i, w) => norm(w.slice(i).join("")).startsWith(k));
+    return algs.flatMap((a) => {
+      const e = a.events.find((e) => (e.kind === "weak" || e.kind === "broken") && hit(e.what || ""));
+      return e ? [{ name: a.name, via: e.what }] : [];
+    });
+  }
+
+  const api = { median, segments, phaseout, status, stats, headline, lede, yr, find, ALIASES };
   if (typeof module !== "undefined") module.exports = api; else root.LL = api;
 })(this);

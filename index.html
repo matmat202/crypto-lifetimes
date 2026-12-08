@@ -36,6 +36,14 @@
   .tools { font-size: .85rem; color: var(--mute); margin-bottom: 6px; }
   .tools button { font: inherit; background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
   .tools button[aria-pressed=true] { background: var(--sel); border-color: var(--mute); }
+  .find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: .85rem; color: var(--mute); margin: 0 0 8px; }
+  /* 16px, or iOS Safari zooms the page on focus. */
+  .find input { font: inherit; font-size: 16px; width: min(100%, 20em); padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg); }
+  #hits { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+  #hits:empty { display: none; }
+  #hits button { font: inherit; text-align: left; background: var(--card); border: 1px solid var(--mute); color: var(--fg); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+  #hits .via { color: var(--mute); }
+  #chart .row.dim { opacity: .3; }
   #chart { width: 100%; display: block; }
   #chart .row { cursor: pointer; }
   #chart .row:hover .hl, #chart .row.on .hl { fill: var(--sel); }
@@ -91,6 +99,11 @@
     <span><i class="fellk"></i>broken, never a standard</span>
   </div>
   <div class="tools">Order: <button id="by-born" aria-pressed="true">by birth</button> <button id="by-family" aria-pressed="false">by kind</button></div>
+  <form id="find-form" class="find" role="search" action="#">
+    <label for="find">Find</label>
+    <input id="find" type="search" placeholder="SHA-256, Kyber, POODLE…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <div id="hits" aria-live="polite"></div>
+  </form>
   <svg id="chart" role="img" aria-label="Timeline of cryptographic algorithm lifetimes"></svg>
   <section id="detail" aria-live="polite"><p class="fam">Tap any row for its dates and the source of each.</p></section>
   <footer>

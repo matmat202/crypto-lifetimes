@@ -6,7 +6,7 @@
   const FAM = ["hash", "cipher", "random", "public-key", "protocol"];
   // Ordered by kind, the rows had no heading: nothing said where the hashes end and the ciphers begin.
   const FAM_LABEL = { hash: "Hashes", cipher: "Ciphers", random: "Random number generators", "public-key": "Public key", protocol: "Protocols" };
-  let data, order = "born", picked = null;
+  let data, order = "born", picked = null, found = null;  // found: the names a search matched, or null with no search
 
   const el = (tag, attrs, parent) => {
     const e = document.createElementNS(NS, tag);
@@ -52,7 +52,7 @@
         el("text", { class: "grp", "data-family": head, x: 4, y: cy + 6 }, svg).textContent = `${FAM_LABEL[head]} · ${n}`;
         return;
       }
-      const g = el("g", { class: "row" + (picked === a.name ? " on" : ""), tabindex: 0, role: "button", "data-name": a.name, "data-family": a.family, "aria-label": a.name + ", " + LL.status(a) }, svg);
+      const g = el("g", { class: "row" + (picked === a.name ? " on" : "") + (found && !found.has(a.name) ? " dim" : ""), tabindex: 0, role: "button", "data-name": a.name, "data-family": a.family, "aria-label": a.name + ", " + LL.status(a) }, svg);
       el("rect", { class: "hl", x: 0, y: cy - ROW / 2, width: W, height: ROW, fill: "transparent", rx: 3 }, g);
       el("text", { class: "lbl", x: LBL - 8, y: cy + 4, "text-anchor": "end" }, g).textContent = narrow ? a.short : a.name;
       const segs = LL.segments(a, NOW);
@@ -118,6 +118,24 @@
     if (a) pick(a.name, true);
   }
 
+  // Hunting one row in 42 on a phone meant scrolling a chart taller than the screen, and the
+  // name you know may not be the row's (SHA-256 is a SHA-2). Matches become buttons right
+  // under the box, and every other row fades.
+  function search() {
+    const q = $("find").value, all = LL.find(data.algorithms, q), hits = all.slice(0, 8);
+    found = q.trim() ? new Set(all.map((h) => h.name)) : null;
+    const box = $("hits");
+    if (!found) box.textContent = "";
+    else if (!hits.length) box.innerHTML = `<span class="none">Nothing on the chart matches “${esc(q.trim())}”. Its ${data.algorithms.length} rows are the algorithms whose every date could be quoted from a source.</span>`;
+    else {
+      box.innerHTML = hits.map((h) => `<button type="button" data-name="${esc(h.name)}">${esc(h.name)}${h.via ? ` <span class="via">· ${esc(h.via)}</span>` : ""}</button>`).join("") +
+        (found.size > hits.length ? `<span class="more">and ${found.size - hits.length} more in the chart below</span>` : "");
+      box.querySelectorAll("button").forEach((b) => (b.onclick = () => pick(b.dataset.name, true)));
+    }
+    document.querySelectorAll("#chart .row").forEach((r) => r.classList.toggle("dim", !!found && !found.has(r.dataset.name)));
+    return hits;
+  }
+
   function setOrder(o) {
     order = o;
     $("by-born").setAttribute("aria-pressed", o === "born");
@@ -132,6 +150,9 @@
     $("lede").textContent = LL.lede(s);
     $("by-born").onclick = () => setOrder("born");
     $("by-family").onclick = () => setOrder("family");
+    $("find").addEventListener("input", search);
+    // Enter opens the best match, and the phone's keyboard goes away so the card can be read.
+    $("find-form").addEventListener("submit", (e) => { e.preventDefault(); const h = search(); if (h.length) { $("find").blur(); pick(h[0].name, true); } });
     draw();
     fromHash();
     addEventListener("hashchange", fromHash);
