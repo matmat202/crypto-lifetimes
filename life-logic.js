@@ -119,7 +119,7 @@
     "ML-KEM (Kyber)": ["FIPS 203", "CRYSTALS-Kyber"], "ML-DSA (Dilithium)": ["FIPS 204", "CRYSTALS-Dilithium"],
     "SLH-DSA (SPHINCS+)": ["FIPS 205", "SPHINCS"], "Dual_EC_DRBG": ["Dual EC"], "WPA3": ["SAE", "Dragonfly"],
     "WPA2": ["CCMP", "802.11i"], "ChaCha20-Poly1305": ["Poly1305"], "A5/1 (GSM)": ["GSM"],
-    "PPTP (MS-CHAPv2)": ["MS-CHAP"], "SSL 2.0": ["SSLv2"], "SSL 3.0": ["SSLv3"], "DVD CSS": ["CSS", "Content Scramble System"],
+    "PPTP (MS-CHAPv2)": ["MS-CHAP"], "Argon2": ["Argon2id", "Argon2i", "Argon2d"], "PBKDF2": ["PKCS #5"], "SSL 2.0": ["SSLv2"], "SSL 3.0": ["SSLv3"], "DVD CSS": ["CSS", "Content Scramble System"],
   };
   const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
 

@@ -3,9 +3,9 @@
   const $ = (id) => document.getElementById(id);
   const NS = "http://www.w3.org/2000/svg";
   const NOW = new Date().getFullYear();
-  const FAM = ["hash", "cipher", "random", "public-key", "protocol"];
+  const FAM = ["hash", "password", "cipher", "random", "public-key", "protocol"];
   // Ordered by kind, the rows had no heading: nothing said where the hashes end and the ciphers begin.
-  const FAM_LABEL = { hash: "Hashes", cipher: "Ciphers", random: "Random number generators", "public-key": "Public key", protocol: "Protocols" };
+  const FAM_LABEL = { hash: "Hashes", password: "Password hashing", cipher: "Ciphers", random: "Random number generators", "public-key": "Public key", protocol: "Protocols" };
   let data, order = "born", picked = null, found = null;  // found: the names a search matched, or null with no search
 
   const el = (tag, attrs, parent) => {
